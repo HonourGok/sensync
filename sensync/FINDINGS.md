@@ -143,3 +143,13 @@ Test sayısı: 105.
 - Yeni testler: export→yükle tur-dönüş, linear_map drift, closure raporu, estimate_drift=False. Toplam 111 test geçti.
 - Yeniden ölçüm (6 tohum): drift kameralar 12/12 ok, medyan uç hatası 6.5 ms (hedef ≤5 ms hâlâ tutmadı; kuyruk var), radar 4/6; late_start kameralar 12/12 ok (2.4 ms); eski 8 senaryo (tohum 10–15) **false_ok 0**.
 - Açık: drift çözünürlüğü ~100–250 ppm; radar drift'te zayıf kalıyor.
+
+## Görüntü düzlemi hizalama (align/image_map.py) — Anti-UAV RGB-T (2026-12-21)
+- RGB 1920×1080 ↔ IR 640×512, 318 dizi, iki kipin bağımsız kutu etiketleri yer gerçeği olarak kullanıldı; her ölçüm ayrılmış veride.
+- Düz yeniden boyutlandırma kullanılamaz: merkez hatası 45,9 px, aktarılan kutuların yalnız %0,9'u IoU≥0,5.
+- Zoom kayıttan kayda değişiyor (ölçek 0,35–0,65). Kayıt içi sabit benzerlik dönüşümü 10,6 px; homografi/polinom yardımcı olmuyor (CV ile seçim çoğunlukla benzerlik).
+- Hatanın asıl kaynağı zamanla değişen ofset: hızlı gimbal sıçramalarında ~1 karelik zaman farkı (20–60 px sivri hatalar) ve yavaş sürüklenme. Sabit zaman ofseti açıklamıyor (en iyi gecikme dizilere göre −15..+15 kare, tutarsız).
+- Nedensel 5 karelik pencere ile ofset izleme (OffsetTracker): 10,2 → 2,1 px (etiketli yazışmalarla).
+- Görüntü tabanlı kayıt (kenar haritası faz korelasyonu) başarısız: gökyüzü ağırlıklı çapraz kip karelerde hata 8,3 → 141 px. Bu yüzden etiketsiz yol hedef tabanlı: her kameranın kendi tespitleri.
+- Etiketsiz öz-kalibrasyon (benzetimli tespitler: %20 kaçırma, 2 px gürültü, IR'de %15 sahte tespit): test 6,4 px statik, 4,0 px + nedensel izleme; IoU≥0,5 %62,5 (üst sınır %83,6). Gerçek dedektörlerle sonuç: experiments/antiuav_fusion.
+- 18 birim testi (tests/test_image_map.py): bilinen dönüşümler, %30 aykırı değer, model seçimi aşırı uyum yapmıyor, hareketsiz hedefte reddetme / ön bilgiyle yalnız öteleme, nedensel izleyici geleceği kullanmıyor.
