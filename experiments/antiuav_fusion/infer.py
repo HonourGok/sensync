@@ -180,12 +180,17 @@ def main():
         R[f"{m}_oracle"] = summarize(run(net, a.data, rows, m, oracle, dev, a.bs, a.workers), gt_ir, rows)
         print(m, "AP50 selfcal", R[f"{m}_selfcal"]["AP50"], "oracle", R[f"{m}_oracle"]["AP50"], flush=True)
         if m in ("early", "mid"):
+            sub = list(range(0, len(rows), 3))           # robustness on every 3rd test frame
+            srows = [rows[i] for i in sub]
+            sgt = [gt_ir[i] for i in sub]
+            base = run(net, a.data, srows, m, selfal, dev, a.bs, a.workers)
+            R[f"{m}_selfcal_shift0_subset"] = summarize(base, sgt)
             for px in (5, 10, 20):
-                ang = rng.uniform(0, 2 * np.pi, len(rows))
+                ang = rng.uniform(0, 2 * np.pi, len(srows))
                 sh = px * np.column_stack([np.cos(ang), np.sin(ang)])
-                R[f"{m}_selfcal_shift{px}"] = summarize(
-                    run(net, a.data, rows, m, selfal, dev, a.bs, a.workers, shift=sh), gt_ir, rows)
-                print(m, "shift", px, R[f"{m}_selfcal_shift{px}"]["AP50"], flush=True)
+                R[f"{m}_selfcal_shift{px}_subset"] = summarize(
+                    run(net, a.data, srows, m, selfal, dev, a.bs, a.workers, shift=sh), sgt)
+                print(m, "shift", px, R[f"{m}_selfcal_shift{px}_subset"]["AP50"], flush=True)
         json.dump(R, open(f"{a.out}/results.json", "w"), indent=1)
     json.dump(R, open(f"{a.out}/results.json", "w"), indent=1)
     write_md(R, f"{a.out}/results.md")
@@ -198,7 +203,7 @@ def write_md(R, path):
         if "AP50" not in v:
             continue
         s = v.get("subsets", {})
-        g = lambda n: f"{s[n]['AP50']:.3f}" if n in s else "-"  # noqa: E731
+        g = lambda n: f"{s[n]['AP50']:.3f}" if n in s and s[n]['AP50'] == s[n]['AP50'] else "-"  # noqa: E731
         L.append(f"| {k} | {v['AP50']:.3f} | {v['AP25']:.3f} | {v['recall_top1']:.3f} | {v['false_alarm_empty']:.3f}"
                  f" | {g('day')} | {g('night')} | {g('TC')} | {g('LI')} |")
     if "alignment_label_free" in R:

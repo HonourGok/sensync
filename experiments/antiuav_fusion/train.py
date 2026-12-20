@@ -56,6 +56,7 @@ def main():
     ap.add_argument("--max_steps", type=int, default=0, help="smoke test: steps per epoch")
     ap.add_argument("--max_val", type=int, default=0)
     ap.add_argument("--no_pretrained", action="store_true")
+    ap.add_argument("--max_minutes", type=float, default=0, help="time budget: epochs are cut after epoch 0 to fit")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -75,13 +76,17 @@ def main():
     dl_va = DataLoader(ds_va, a.bs, num_workers=a.workers, pin_memory=amp)
     model = build(a.mode, pretrained=not a.no_pretrained).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
-    steps = (a.max_steps or len(dl_tr)) * a.epochs
+    per_ep = a.max_steps or len(dl_tr)
+    total = [per_ep * a.epochs]          # mutable: shortened if the time budget requires it
     sched = torch.optim.lr_scheduler.LambdaLR(
-        opt, lambda s: min(1.0, (s + 1) / 300) * 0.5 * (1 + math.cos(math.pi * min(s, steps) / steps)))
+        opt, lambda s: min(1.0, (s + 1) / 300) * 0.5 * (1 + math.cos(math.pi * min(s, total[0]) / total[0])))
+    n_epochs = a.epochs
+    t_start = time.time()
     scaler = torch.amp.GradScaler(enabled=amp)
     log, best = [], -1.0
     print(f"mode={a.mode} train={len(ds_tr)} val={len(ds_va)} device={dev}", flush=True)
-    for ep in range(a.epochs):
+    ep = 0
+    while ep < n_epochs:
         model.train()
         t0, tot, n = time.time(), 0.0, 0
         for it, b in enumerate(dl_tr):
@@ -109,7 +114,15 @@ def main():
         if ap50 > best:
             best = ap50
             torch.save({"model": model.state_dict(), "mode": a.mode, "epoch": ep, "val_ap50": ap50}, f"{a.out}/best.pt")
-        json.dump({"args": vars(a), "log": log, "best_val_ap50": best}, open(f"{a.out}/train_log.json", "w"), indent=1)
+        if ep == 0 and a.max_minutes:
+            fit = int(a.max_minutes * 60 // (time.time() - t_start))
+            if fit < n_epochs:
+                n_epochs = max(2, fit)
+                total[0] = per_ep * n_epochs
+                print(f"time budget {a.max_minutes} min -> {n_epochs} epochs", flush=True)
+        json.dump({"args": vars(a), "log": log, "best_val_ap50": best, "epochs_run": n_epochs},
+                  open(f"{a.out}/train_log.json", "w"), indent=1)
+        ep += 1
 
 
 if __name__ == "__main__":
