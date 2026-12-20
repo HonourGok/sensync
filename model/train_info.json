@@ -1,0 +1,48 @@
+{
+ "n_crops": 81945,
+ "n_pos": 9834,
+ "per_sequence": {
+  "Avata": {
+   "pos": 1519,
+   "neg_used": 7309
+  },
+  "M300": {
+   "pos": 986,
+   "neg_used": 5048
+  },
+  "Mavic2": {
+   "pos": 1373,
+   "neg_used": 5875
+  },
+  "Mavic3": {
+   "pos": 957,
+   "neg_used": 3968
+  },
+  "Pham4": {
+   "pos": 1089,
+   "neg_used": 4702
+  },
+  "m300s1": {
+   "pos": 373,
+   "neg_used": 5546
+  },
+  "m300s2": {
+   "pos": 1179,
+   "neg_used": 9275
+  },
+  "m30s1": {
+   "pos": 1056,
+   "neg_used": 12842
+  },
+  "m30s2": {
+   "pos": 707,
+   "neg_used": 5275
+  },
+  "p4s2": {
+   "pos": 595,
+   "neg_used": 12271
+  }
+ },
+ "input": "32x32 crop: BGR + frame-difference channel, uint8/255",
+ "train_s": 578
+}
