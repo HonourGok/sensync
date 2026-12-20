@@ -1,0 +1,137 @@
+{
+ "V1_Avata": {
+  "n_scans_with_drone": 553,
+  "baseline": {
+   "P": 1.0,
+   "R": 0.9475587703435805,
+   "emitted": 524,
+   "true": 524
+  },
+  "gbdt": {
+   "P": 1.0,
+   "R": 0.9566003616636528,
+   "F1": 0.977818853974122,
+   "emitted": 529,
+   "true": 529,
+   "thr": 0.95,
+   "P_at_baseline_recall": 1.0
+  },
+  "pointnet": {
+   "P": 1.0,
+   "R": 0.8318264014466547,
+   "F1": 0.9081934846989141,
+   "emitted": 460,
+   "true": 460,
+   "thr": 0.1,
+   "P_at_baseline_recall": 1.0
+  }
+ },
+ "V1_M300": {
+  "n_scans_with_drone": 754,
+  "baseline": {
+   "P": 0.8736964078794901,
+   "R": 1.0,
+   "emitted": 863,
+   "true": 754
+  },
+  "gbdt": {
+   "P": 0.9331683168316832,
+   "R": 1.0,
+   "F1": 0.9654289372599232,
+   "emitted": 808,
+   "true": 754,
+   "thr": 0.95,
+   "P_at_baseline_recall": 0.9343246592317225
+  },
+  "pointnet": {
+   "P": 0.7589073634204275,
+   "R": 0.8474801061007957,
+   "F1": 0.8007518796992481,
+   "emitted": 842,
+   "true": 639,
+   "thr": 0.05,
+   "P_at_baseline_recall": NaN
+  }
+ },
+ "V1_Mavic2": {
+  "n_scans_with_drone": 476,
+  "baseline": {
+   "P": 1.0,
+   "R": 0.9978991596638656,
+   "emitted": 475,
+   "true": 475
+  },
+  "gbdt": {
+   "P": 1.0,
+   "R": 1.0,
+   "F1": 1.0,
+   "emitted": 476,
+   "true": 476,
+   "thr": 0.95,
+   "P_at_baseline_recall": 1.0
+  },
+  "pointnet": {
+   "P": 1.0,
+   "R": 1.0,
+   "F1": 1.0,
+   "emitted": 476,
+   "true": 476,
+   "thr": 0.15,
+   "P_at_baseline_recall": 1.0
+  }
+ },
+ "V1_Mavic3": {
+  "n_scans_with_drone": 474,
+  "baseline": {
+   "P": 0.948,
+   "R": 1.0,
+   "emitted": 500,
+   "true": 474
+  },
+  "gbdt": {
+   "P": 1.0,
+   "R": 1.0,
+   "F1": 1.0,
+   "emitted": 474,
+   "true": 474,
+   "thr": 0.95,
+   "P_at_baseline_recall": 1.0
+  },
+  "pointnet": {
+   "P": 0.9978494623655914,
+   "R": 0.9789029535864979,
+   "F1": 0.9882854100106496,
+   "emitted": 465,
+   "true": 464,
+   "thr": 0.2,
+   "P_at_baseline_recall": 0.9978947368421053
+  }
+ },
+ "V1_Pham4": {
+  "n_scans_with_drone": 789,
+  "baseline": {
+   "P": 1.0,
+   "R": 0.9974651457541192,
+   "emitted": 787,
+   "true": 787
+  },
+  "gbdt": {
+   "P": 1.0,
+   "R": 1.0,
+   "F1": 1.0,
+   "emitted": 789,
+   "true": 789,
+   "thr": 0.95,
+   "P_at_baseline_recall": 1.0
+  },
+  "pointnet": {
+   "P": 1.0,
+   "R": 0.9721166032953105,
+   "F1": 0.9858611825192802,
+   "emitted": 767,
+   "true": 767,
+   "thr": 0.2,
+   "P_at_baseline_recall": 1.0
+  }
+ }
+}
