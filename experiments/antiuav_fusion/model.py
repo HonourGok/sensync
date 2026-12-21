@@ -70,13 +70,18 @@ class GatedFusion(nn.Module):
 
 
 class MidFusion(nn.Module):
-    """Two ResNet-18 streams (IR, RGB on the IR grid), gated feature fusion at every scale."""
+    """Two ResNet-18 streams (IR, RGB on the IR grid), gated feature fusion at every scale.
+    in_ch=6 when frame t-1 is stacked; aux=True adds a detection head on the RGB stream alone, trained with RGB's
+    own labels (carried through the same warp), so the RGB stream learns to find the target by itself."""
 
-    def __init__(self, pretrained=True):
+    def __init__(self, pretrained=True, in_ch=3, aux=False):
         super().__init__()
-        self.b_ir, self.b_rgb = backbone(3, pretrained), backbone(3, pretrained)
+        self.b_ir, self.b_rgb = backbone(in_ch, pretrained), backbone(in_ch, pretrained)
         self.fuse = nn.ModuleList([GatedFusion(c) for c in CH])
         self.neck, self.head = Neck(), Head()
+        self.aux = aux
+        if aux:
+            self.aux_neck, self.aux_head = Neck(), Head()
         self.last_gates = None
 
     def forward(self, x, x2):
@@ -87,13 +92,17 @@ class MidFusion(nn.Module):
             out.append(o)
             gates.append(g.detach())
         self.last_gates = gates
-        return self.head(self.neck(out))
+        o = self.head(self.neck(out))
+        if self.aux and self.training:
+            o["aux"] = self.aux_head(self.aux_neck(fr))
+        return o
 
 
-def build(mode, pretrained=True):
+def build(mode, pretrained=True, temporal=False, aux=False):
+    k = 2 if temporal else 1
     if mode == "mid":
-        return MidFusion(pretrained)
-    return CenterNet(4 if mode == "early" else 3, pretrained)
+        return MidFusion(pretrained, 3 * k, aux)
+    return CenterNet((4 if mode == "early" else 3) * k, pretrained)
 
 
 # ------------------------------------------------------------------------------------------------------- loss
@@ -113,7 +122,17 @@ def gather(feat, ind):
     return f.gather(2, ind.view(B, 1, 1).expand(B, C, 1)).squeeze(2)
 
 
-def loss_fn(out, b, w_wh=0.1, w_reg=1.0):
+def loss_fn(out, b, w_wh=0.1, w_reg=1.0, w_aux=0.5):
+    total, parts = _det_loss(out, b, "", w_wh, w_reg)
+    if "aux" in out and "a_hm" in b:
+        la, pa = _det_loss(out["aux"], b, "a_", w_wh, w_reg)
+        total = total + w_aux * la
+        parts["aux"] = la.item()
+    return total, parts
+
+
+def _det_loss(out, b, p, w_wh, w_reg):
+    b = {k[len(p):]: v for k, v in b.items() if k.startswith(p)} if p else b
     l_hm = focal_loss(out["hm"], b["hm"])
     m = b["mask"].unsqueeze(1)
     n = m.sum().clamp(min=1.0)

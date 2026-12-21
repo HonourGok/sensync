@@ -28,13 +28,14 @@ from train import predict  # noqa: E402
 
 def load_model(path, dev):
     ck = torch.load(path, map_location=dev, weights_only=False)
-    m = build(ck["mode"], pretrained=False).to(dev)
+    m = build(ck["mode"], pretrained=False, temporal=ck.get("temporal", False), aux=ck.get("aux", False)).to(dev)
     m.load_state_dict(ck["model"])
+    m.flags = {"temporal": ck.get("temporal", False)}
     return m
 
 
 def run(model, data, rows, mode, align, dev, bs, workers, shift=None):
-    ds = FrameSet(data, rows, mode, align, extra_shift=shift)
+    ds = FrameSet(data, rows, mode, align, extra_shift=shift, temporal=getattr(model, "flags", {}).get("temporal", False))
     dl = DataLoader(ds, bs, num_workers=workers)
     d = predict(model, dl, dev, dev.type == "cuda")
     return [d[i] for i in range(len(rows))]

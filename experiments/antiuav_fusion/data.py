@@ -1,5 +1,6 @@
 """Dataset: IR, RGB (native or warped onto the IR grid) and CenterNet targets."""
 import math
+import os
 import random
 
 import cv2
@@ -83,27 +84,28 @@ def _norm(img_rgb_u8):
     return ((img_rgb_u8.astype(np.float32) / 255.0 - MEAN) / STD).transpose(2, 0, 1)
 
 
-def _jitter(img, rng):
-    a = rng.uniform(0.7, 1.3)
-    b = rng.uniform(-25, 25)
-    return cv2.convertScaleAbs(img, alpha=a, beta=b)
-
-
 class FrameSet(Dataset):
     def __init__(self, data_dir, rows, mode, align=None, train=False, misalign_px=0.0, mod_drop=0.0,
-                 extra_shift=None, seed=0):
+                 extra_shift=None, seed=0, temporal=False, aux=False):
         assert mode in MODES
         self.d, self.rows, self.mode, self.align, self.train = data_dir, rows, mode, align, train
         self.misalign_px, self.mod_drop = misalign_px, mod_drop
         self.extra_shift = extra_shift        # (rows,2) fixed test-time shift for the robustness experiment
         self.seed = seed
+        self.temporal = temporal       # add frame t-1 of every sensor as 3 more channels
+        self.aux = aux                 # extra target: RGB's own label carried through the same warp (mid only)
 
     def __len__(self):
         return len(self.rows)
 
-    def _load(self, r):
-        p = f"{self.d}/frames/{r['seq']}/{r['frame']:04d}"
+    def _load(self, r, frame=None):
+        f = r["frame"] if frame is None else frame
+        p = f"{self.d}/frames/{r['seq']}/{f:04d}"
+        if frame is not None and not os.path.exists(p + "_ir.jpg"):
+            return self._load(r)                      # t-1 missing (first frame) -> repeat t
         ir = cv2.imread(p + "_ir.jpg", cv2.IMREAD_GRAYSCALE)
+        if ir is None:
+            return self._load(r)
         rgb = None
         if self.mode != "ir":
             rgb = cv2.cvtColor(cv2.imread(p + "_rgb.jpg"), cv2.COLOR_BGR2RGB)
@@ -112,16 +114,19 @@ class FrameSet(Dataset):
     def __getitem__(self, i):
         r = self.rows[i]
         rng = np.random.default_rng(None if self.train else self.seed + i)
-        ir, rgb = self._load(r)
+        frames = [self._load(r)]
+        if self.temporal:
+            frames.append(self._load(r, max(r["frame"] - 1, 0)))
+        aux_box = None
         if self.mode == "rgb":                                   # native RGB frame, its own labels
-            img, box = rgb, r["rgb_box"]
-            H, W = RGB_H + 4, RGB_W                              # pad 540 -> 544 (divisible by 32... 544=17*32)
-            img = cv2.copyMakeBorder(img, 0, 4, 0, 0, cv2.BORDER_CONSTANT, value=0)
-            imgs = {"rgb": img}
+            H, W = RGB_H + 4, RGB_W
+            box = r["rgb_box"]
+            pad = lambda im: cv2.copyMakeBorder(im, 0, 4, 0, 0, cv2.BORDER_CONSTANT, value=0)  # noqa: E731
+            imgs = {"rgb": [pad(f[1]) for f in frames]}
         else:
             H, W = IR_H, IR_W
             box = r["ir_box"]
-            imgs = {"ir": cv2.cvtColor(ir, cv2.COLOR_GRAY2RGB)}
+            imgs = {"ir": [cv2.cvtColor(f[0], cv2.COLOR_GRAY2RGB) for f in frames]}
             if self.mode in ("rgbw", "early", "mid"):
                 extra = np.zeros(2)
                 if self.train and self.misalign_px > 0:
@@ -130,37 +135,51 @@ class FrameSet(Dataset):
                 if self.extra_shift is not None:
                     extra = self.extra_shift[i]
                 M = self.align.matrix(r["seq"], r["frame"], extra)
-                imgs["rgb"] = cv2.warpPerspective(rgb, M, (IR_W, IR_H), flags=cv2.INTER_LINEAR)
+                imgs["rgb"] = [cv2.warpPerspective(f[1], M, (IR_W, IR_H), flags=cv2.INTER_LINEAR) for f in frames]
+                if self.aux and r["rgb_box"] is not None:          # RGB label through the SAME warp as the image
+                    b = np.array(r["rgb_box"], float)
+                    c = np.array([[b[0], b[1]], [b[0] + b[2], b[1]], [b[0], b[1] + b[3]], [b[0] + b[2], b[1] + b[3]]])
+                    q = np.column_stack([c, np.ones(4)]) @ M.T
+                    q = q[:, :2] / q[:, 2:3]
+                    aux_box = np.array([q[:, 0].min(), q[:, 1].min(), np.ptp(q[:, 0]), np.ptp(q[:, 1])])
             if self.mode == "rgbw":
                 imgs = {"rgb": imgs["rgb"]}
         box = None if box is None else np.array(box, float)
-        if self.train:                                            # same geometric aug for all modalities
+
+        def aug_box(bx, A):
+            if bx is None:
+                return None
+            c = np.array([[bx[0], bx[1]], [bx[0] + bx[2], bx[1] + bx[3]]]) @ A[:, :2].T + A[:, 2]
+            x0, x1 = sorted(c[:, 0])
+            y0, y1 = sorted(c[:, 1])
+            x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W - 1), min(y1, H - 1)
+            return np.array([x0, y0, x1 - x0, y1 - y0]) if (x1 - x0 > 2 and y1 - y0 > 2) else None
+        if self.train:                                            # same geometric aug for all images
             s = rng.uniform(0.75, 1.3)
             tx, ty = rng.uniform(-0.15, 0.15) * W, rng.uniform(-0.15, 0.15) * H
-            flip = rng.random() < 0.5
             A = np.array([[s, 0, (1 - s) * W / 2 + tx], [0, s, (1 - s) * H / 2 + ty]])
-            if flip:
+            if rng.random() < 0.5:
                 A = np.array([[-1, 0, W - 1], [0, 1, 0]]) @ np.vstack([A, [0, 0, 1]])
             for k in imgs:
-                imgs[k] = _jitter(cv2.warpAffine(imgs[k], A, (W, H), flags=cv2.INTER_LINEAR), rng)
-            if box is not None:
-                c = np.array([[box[0], box[1]], [box[0] + box[2], box[1] + box[3]]])
-                c = c @ A[:, :2].T + A[:, 2]
-                x0, x1 = sorted(c[:, 0])
-                y0, y1 = sorted(c[:, 1])
-                x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W - 1), min(y1, H - 1)
-                box = np.array([x0, y0, x1 - x0, y1 - y0]) if (x1 - x0 > 2 and y1 - y0 > 2) else None
+                a, b = rng.uniform(0.7, 1.3), rng.uniform(-25, 25)   # same photometric jitter for t and t-1
+                imgs[k] = [cv2.convertScaleAbs(cv2.warpAffine(im, A, (W, H), flags=cv2.INTER_LINEAR), alpha=a, beta=b)
+                           for im in imgs[k]]
+            box, aux_box = aug_box(box, A), aug_box(aux_box, A)
             if self.mode in ("early", "mid") and self.mod_drop > 0 and rng.random() < self.mod_drop:
                 k = "ir" if rng.random() < 0.5 else "rgb"
-                imgs[k] = np.zeros_like(imgs[k])
-        out = make_target(None if box is None else box, H, W)
+                imgs[k] = [np.zeros_like(im) for im in imgs[k]]
+                if k == "rgb":
+                    aux_box = None
+        out = make_target(box, H, W)
+        if self.aux:
+            out.update({"a_" + k: v for k, v in make_target(aux_box, H, W).items()})
+        stack = lambda ims: np.concatenate([_norm(im) for im in ims], 0)  # noqa: E731
         if self.mode == "early":
-            x = np.concatenate([_norm(imgs["rgb"]), _norm(imgs["ir"])[:1]], 0)    # RGB + one IR channel
-            out["x"] = x
+            out["x"] = np.concatenate([_norm(im) for im in imgs["rgb"]] + [_norm(im)[:1] for im in imgs["ir"]], 0)
         elif self.mode == "mid":
-            out["x"] = _norm(imgs["ir"])
-            out["x2"] = _norm(imgs["rgb"])
+            out["x"] = stack(imgs["ir"])
+            out["x2"] = stack(imgs["rgb"])
         else:
-            out["x"] = _norm(next(iter(imgs.values())))
+            out["x"] = stack(next(iter(imgs.values())))
         out["idx"] = i
         return {k: torch.as_tensor(v) for k, v in out.items()}

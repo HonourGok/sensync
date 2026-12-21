@@ -61,6 +61,7 @@ def main():
     ap.add_argument("--stride_test", type=int, default=3)
     ap.add_argument("--limit", type=int, default=0, help="smoke test: N sequences per split")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--temporal", action="store_true", help="also extract frame i-1 for every kept frame")
     a = ap.parse_args()
     OffsetTracker, select_image_map = _sensync()
     os.makedirs(a.out, exist_ok=True)
@@ -100,7 +101,8 @@ def main():
     rows, jobs = [], []
     for seq, (split, d, bi, bv) in lab.items():
         idx = list(range(0, len(bi), stride[split]))
-        jobs.append((d, seq, idx, a.out))
+        ext = sorted(set(idx) | ({max(i - 1, 0) for i in idx} if a.temporal else set()))
+        jobs.append((d, seq, ext, a.out))
         for i in idx:
             rows.append({"split": split, "seq": seq, "frame": i,
                          "ir_box": None if not np.isfinite(bi[i]).all() else bi[i].round(2).tolist(),

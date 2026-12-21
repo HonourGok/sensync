@@ -56,6 +56,8 @@ def main():
     ap.add_argument("--max_steps", type=int, default=0, help="smoke test: steps per epoch")
     ap.add_argument("--max_val", type=int, default=0)
     ap.add_argument("--no_pretrained", action="store_true")
+    ap.add_argument("--temporal", action="store_true", help="stack frame t-1 (needs prepare --temporal)")
+    ap.add_argument("--aux", action="store_true", help="mid only: auxiliary RGB head with RGB's own labels")
     ap.add_argument("--max_minutes", type=float, default=0, help="time budget: epochs are cut after epoch 0 to fit")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -69,12 +71,12 @@ def main():
         va = va[:: max(1, len(va) // a.max_val)][: a.max_val]
     fusion = a.mode in ("early", "mid")
     ds_tr = FrameSet(a.data, tr, a.mode, align, train=True, misalign_px=a.misalign_px if fusion else 0.0,
-                     mod_drop=a.mod_drop if fusion else 0.0)
-    ds_va = FrameSet(a.data, va, a.mode, align)
+                     mod_drop=a.mod_drop if fusion else 0.0, temporal=a.temporal, aux=a.aux)
+    ds_va = FrameSet(a.data, va, a.mode, align, temporal=a.temporal)
     dl_tr = DataLoader(ds_tr, a.bs, shuffle=True, num_workers=a.workers, pin_memory=amp, drop_last=True,
                        persistent_workers=a.workers > 0)
     dl_va = DataLoader(ds_va, a.bs, num_workers=a.workers, pin_memory=amp)
-    model = build(a.mode, pretrained=not a.no_pretrained).to(dev)
+    model = build(a.mode, pretrained=not a.no_pretrained, temporal=a.temporal, aux=a.aux).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     per_ep = a.max_steps or len(dl_tr)
     total = [per_ep * a.epochs]          # mutable: shortened if the time budget requires it
@@ -113,7 +115,8 @@ def main():
         print(f"epoch {ep} loss {tot / max(n, 1):.3f} val AP50 {ap50:.4f} ({time.time() - t0:.0f}s)", flush=True)
         if ap50 > best:
             best = ap50
-            torch.save({"model": model.state_dict(), "mode": a.mode, "epoch": ep, "val_ap50": ap50}, f"{a.out}/best.pt")
+            torch.save({"model": model.state_dict(), "mode": a.mode, "epoch": ep, "val_ap50": ap50,
+                        "temporal": a.temporal, "aux": a.aux}, f"{a.out}/best.pt")
         if ep == 0 and a.max_minutes:
             fit = int(a.max_minutes * 60 // (time.time() - t_start))
             if fit < n_epochs:
