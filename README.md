@@ -14,8 +14,15 @@
 | `sensync/` | Sensör türünden bağımsız çok sensörlü kayıt hizalama paketi: zaman hizalama (çapraz korelasyon, çok kanallı `linear_map`, saat kayması/drift, çevrim kapanışı), uzamsal hizalama (Kabsch), çok hedefli izleme (`associate_tracks`, kamera hareketi `stabilize`), etiket üretimi/doldurma, kanonik dışa aktarım. Testler `sensync/tests/`, kıyaslama betikleri `sensync/bench/`, ayrıntılı ölçümler `sensync/FINDINGS.md`. |
 | `experiments/mmaud_v1/` | MMAUD V1 (5 dizi: Avata, M300, Mavic2, Mavic3, Pham4): radar zaman/uzay hizalama, sensync ile GT'den görüntü etiketi üretimi, aday üretimi + CNN tespit, radar füzyonu, izleme ve 1 s ileri kestirim. Sonuç JSON'ları ve iz çıktıları (`track_*.csv`). |
 | `experiments/mmaud_v2/` | MMAUD V2/V3 oturumları (m300s1, m300s2, m30s1, m30s2, p4s2): aynı hat, başka yer/gün; alan aktarımı deneyleri. |
+| `experiments/antiuav_fusion/` | **Anti-UAV RGB-T görünür + termal kamera füzyonu ile dron tespiti** (TUSAŞ projesi ana deneyi): sensync ile etiketsiz RGB→IR geometrik hizalama, ResNet-18 tespit modelleri (yalnız IR, erken/orta/geç füzyon, RGB yardımcı hedef, komşu kare). Özet: `YAPILANLAR.md`; tablolar: `RESULTS_v1.md`, `RESULTS_v2.md`. |
 | `experiments/radar_learn/` | Radar özniteliklerinden öğrenme deneyi betikleri (`build.py`, `evaluate.py`). |
 | `model/` | Eğitilmiş drone dedektörü `drone_cnn.pt`, çalıştırma (`run_model.py`), eğitim (`train_final.py`), model notu (`model/README.md`) ve demo videosu. |
+
+## Anti-UAV RGB-T kamera füzyonu (`experiments/antiuav_fusion/YAPILANLAR.md`)
+
+- Yeni sensync modülü `align/image_map.py`: RGB→IR dönüşümü (RANSAC, CV ile tür seçimi), zamanla değişen kayma izleme, **etiketsiz öz-kalibrasyon**; 18 test.
+- Hizalama (resmi test, IR pikseli): düz yeniden boyutlandırma 45,9 px → etiketsiz öz-kalibrasyon + nedensel izleme, gerçek dedektörlerle 5,3 px.
+- Tespit (resmi test, 28.511 kare, AP50): yalnız IR 0,896; orta füzyon 0,906; **orta füzyon + RGB kendi etiketi 0,909** (ideal hizalamayla 0,918). Erken füzyon / komşu kare yanlış alarmı %12,9 → %9,9'a indiriyor.
 
 ## sensync — ölçülen başlıca sonuçlar (`sensync/FINDINGS.md`)
 
