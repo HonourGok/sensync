@@ -1,17 +1,28 @@
-# sensync: finding and classifying air targets when a sensor breaks
+# sensync: a sensor fusion toolkit for detecting, classifying and locating air targets
 
-Sensor fusion is usually measured with every sensor working. This project asks the practical question: **when a sensor is blinded, frozen, noisy or
-knocked out of position, does the system know which sensor to trust, and does it know when it is not sure?**
+sensync takes recordings from different sensors, brings them to a common time and a common view, and fuses them. It was written from scratch for this project and is not tied
+to a sensor type: thermal and visible cameras, radar, LiDAR and event cameras have been used with it or with the experiments built around it.
 
-| Part | Question | Sensors | Data | Main result |
-|---|---|---|---|---|
-| [1. Detection](#1-detection-thermal--visible-camera) | Where is the drone in the image? | thermal + visible camera | Anti-UAV | wrong boxes under 12 faults: 0.123 (ordinary fusion) → **0.048** |
-| [2. Classification](#2-classification-drone-or-bird) | Is it a drone or a bird? | thermal + visible camera | AVID | found and named right under 18 faults: 0.51 (one camera) → **0.70** (fusion) |
-| [3. Localisation](#3-localisation-in-3d-two-lidars-radar-and-camera) | Where is it in 3D? | 2 LiDARs + radar + camera | MMAUD | located within 1 m: 0.51 (best sensor) → **0.99** |
+**What the toolkit does, and how well** (real recordings)
 
-I found no public dataset that has all of these sensors together with drone and bird labels, so each question is tested on the data that fits it. The parts share the
-method (fuse, break a sensor on purpose, estimate which one to trust, measure on unseen recordings), not one set of weights, and their numbers
-must not be compared with each other. Plans were written before the runs, and expectations that failed are reported.
+| Step | Result |
+|---|---|
+| Time alignment: finds the clock offset between sensors from the target's own motion | known offsets of up to 6 s recovered with ±3 ms error (OctoSense) |
+| Radar track after time alignment | median 3D error 0.67 m → **0.19 m**, mean of five MMAUD flights |
+| Camera alignment without labels | error 45.9 px → **5.3 px** (Anti-UAV) |
+
+**What fusion brings**
+
+| Part | Sensors, data | All sensors working: best single sensor → fusion | When a sensor breaks |
+|---|---|---|---|
+| [1. Detection](#1-detection-thermal--visible-camera) | thermal + visible camera, Anti-UAV | AP50 0.896 → **0.909** | wrong boxes 0.123 (ordinary fusion) → **0.048** |
+| [2. Classification, drone or bird](#2-classification-drone-or-bird) | thermal + visible camera, AVID | found and named right 0.743 → **0.769** (within the uncertainty) | 0.51 (one camera) → **0.70** |
+| [3. Localisation in 3D](#3-localisation-in-3d-two-lidars-radar-and-camera) | 2 LiDARs + radar + camera, MMAUD | located within 1 m 0.508 → **0.992** | wrong positions 0.104 (no self check) → **0.028** |
+
+Every part is also tested with sensors broken on purpose, because in the field a camera can be blinded, freeze or be knocked out of position.
+
+I found no public dataset that has all of these sensors together with drone and bird labels, so each part uses the data that fits it. The parts have separate models,
+and their numbers must not be compared with each other. Plans of the fusion experiments were written before the runs, and expectations that failed are reported.
 
 ![Live demo: faults are injected while the system runs](docs/demo.gif)
 
