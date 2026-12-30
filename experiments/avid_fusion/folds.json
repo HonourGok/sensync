@@ -1,0 +1,462 @@
+{
+"train/BIRD_00160": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/BIRD_00261": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/BIRD_00362": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/BIRD_00463": {
+"fold": 0,
+"scene": "bush"
+},
+"train/BIRD_00665": {
+"fold": 1,
+"scene": "harbour"
+},
+"train/BIRD_00766": {
+"fold": 1,
+"scene": "harbour"
+},
+"train/BIRD_00867": {
+"fold": 1,
+"scene": "harbour"
+},
+"train/BIRD_00968": {
+"fold": 1,
+"scene": "harbour"
+},
+"train/BIRD_01069": {
+"fold": 1,
+"scene": "harbour"
+},
+"train/BIRD_01170": {
+"fold": 1,
+"scene": "harbour"
+},
+"train/BIRD_01271": {
+"fold": 1,
+"scene": "harbour"
+},
+"train/BIRD_01372": {
+"fold": 1,
+"scene": "harbour"
+},
+"train/BIRD_01473": {
+"fold": 1,
+"scene": "harbour"
+},
+"train/BIRD_01574": {
+"fold": 1,
+"scene": "harbour"
+},
+"train/BIRD_01675": {
+"fold": 2,
+"scene": "bare_trees"
+},
+"train/BIRD_01776": {
+"fold": 2,
+"scene": "bare_trees"
+},
+"train/BIRD_01877": {
+"fold": 2,
+"scene": "bare_trees"
+},
+"train/BIRD_01978": {
+"fold": 2,
+"scene": "bare_trees"
+},
+"train/BIRD_02079": {
+"fold": 2,
+"scene": "red_bushes"
+},
+"train/BIRD_02180": {
+"fold": 2,
+"scene": "red_bushes"
+},
+"train/BIRD_02281": {
+"fold": 2,
+"scene": "red_bushes"
+},
+"train/BIRD_02382": {
+"fold": 2,
+"scene": "red_bushes"
+},
+"train/BIRD_02483": {
+"fold": 0,
+"scene": "open_sky"
+},
+"train/BIRD_02584": {
+"fold": 0,
+"scene": "spruce_edge"
+},
+"train/BIRD_02685": {
+"fold": 0,
+"scene": "spruce_edge"
+},
+"train/BIRD_02786": {
+"fold": 3,
+"scene": "meadow"
+},
+"train/BIRD_02887": {
+"fold": 3,
+"scene": "meadow"
+},
+"train/BIRD_02988": {
+"fold": 0,
+"scene": "open_sky"
+},
+"train/BIRD_03089": {
+"fold": 3,
+"scene": "meadow"
+},
+"train/BIRD_03190": {
+"fold": 0,
+"scene": "spruce_edge"
+},
+"train/BIRD_03291": {
+"fold": 0,
+"scene": "spruce_edge"
+},
+"train/BIRD_03392": {
+"fold": 0,
+"scene": "spruce_edge"
+},
+"train/BIRD_03493": {
+"fold": 0,
+"scene": "spruce_edge"
+},
+"train/BIRD_03594": {
+"fold": 0,
+"scene": "open_sky"
+},
+"train/BIRD_03695": {
+"fold": 3,
+"scene": "meadow"
+},
+"train/DRONE_001111": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_002112": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_003113": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_004114": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_005115": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_006116": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_007117": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_008118": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_012122": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_013123": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_014124": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_015125": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_016126": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_017127": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_018128": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_019129": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_021131": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_022132": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_023133": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_025135": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_026136": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_027137": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_029139": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_030140": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_032142": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_034144": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_036146": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_037147": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_038148": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_040150": {
+"fold": 2,
+"scene": "green_hill"
+},
+"train/DRONE_041151": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_042152": {
+"fold": 3,
+"scene": "dark_forest"
+},
+"train/DRONE_043153": {
+"fold": 3,
+"scene": "dark_forest"
+},
+"train/DRONE_044154": {
+"fold": 3,
+"scene": "dark_forest"
+},
+"train/DRONE_045155": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_047157": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_048158": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_049159": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_051161": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_053163": {
+"fold": 0,
+"scene": "field_two_groves"
+},
+"train/DRONE_054164": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_055165": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_056166": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_057167": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_058168": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_059169": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_060170": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_061171": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_062172": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_063173": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_064174": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_065175": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_066176": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_067177": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_068178": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_069179": {
+"fold": 3,
+"scene": "cloud_hill"
+},
+"train/DRONE_070180": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_071181": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_072182": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_073183": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_074184": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_075185": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_076186": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_077187": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_078188": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_079189": {
+"fold": 1,
+"scene": "birch_line"
+},
+"train/DRONE_080190": {
+"fold": 1,
+"scene": "birch_line"
+},
+"val/BIRD_03897": {
+"fold": 3,
+"scene": "meadow"
+},
+"val/BIRD_041100": {
+"fold": 0,
+"scene": "open_sky"
+},
+"val/BIRD_042101": {
+"fold": 3,
+"scene": "meadow"
+},
+"val/BIRD_044103": {
+"fold": 3,
+"scene": "meadow"
+},
+"val/DRONE_083193": {
+"fold": 1,
+"scene": "birch_line"
+},
+"val/DRONE_085195": {
+"fold": 1,
+"scene": "birch_line"
+},
+"val/DRONE_086196": {
+"fold": 1,
+"scene": "birch_line"
+},
+"val/DRONE_087197": {
+"fold": 1,
+"scene": "birch_line"
+},
+"val/DRONE_088198": {
+"fold": 1,
+"scene": "birch_line"
+},
+"val/DRONE_089199": {
+"fold": 1,
+"scene": "birch_line"
+},
+"val/DRONE_094204": {
+"fold": 1,
+"scene": "birch_line"
+},
+"val/DRONE_095205": {
+"fold": 1,
+"scene": "birch_line"
+},
+"val/DRONE_096206": {
+"fold": 1,
+"scene": "birch_line"
+}
+}

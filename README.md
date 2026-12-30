@@ -1,14 +1,24 @@
-# sensync: drone detection that survives a broken sensor
+# sensync: finding and classifying air targets when a sensor breaks
 
-A thermal and a visible camera are fused to detect drones. The question this project answers: **what happens when one of
-the cameras is blinded, frozen, noisy or knocked out of position, and can the system learn to cope with it?**
+Sensor fusion is usually measured with every sensor working. This project asks the practical question: **when a sensor is blinded, frozen, noisy or
+knocked out of position, does the system know which sensor to trust, and does it know when it is not sure?**
+
+| Part | Question | Sensors | Data | Main result |
+|---|---|---|---|---|
+| [1. Detection](#1-detection-thermal--visible-camera) | Where is the drone in the image? | thermal + visible camera | Anti-UAV | wrong boxes under 12 faults: 0.123 (ordinary fusion) → **0.048** |
+| [2. Classification](#2-classification-drone-or-bird) | Is it a drone or a bird? | thermal + visible camera | AVID | found and named right under 18 faults: 0.51 (one camera) → **0.70** (fusion) |
+| [3. Localisation](#3-localisation-in-3d-two-lidars-radar-and-camera) | Where is it in 3D? | 2 LiDARs + radar + camera | MMAUD | located within 1 m: 0.51 (best sensor) → **0.99** |
+
+I found no public dataset that has all of these sensors together with drone and bird labels, so each question is tested on the data that fits it. The parts share the
+method (fuse, break a sensor on purpose, estimate which one to trust, measure on unseen recordings), not one set of weights, and their numbers
+must not be compared with each other. Plans were written before the runs, and expectations that failed are reported.
 
 ![Live demo: faults are injected while the system runs](docs/demo.gif)
 
 *Orange: ordinary fusion. Green: this work (learned fusion plus a sensor health check). Boxes are computed live and no labels are
 used while the system runs. The clips were chosen to illustrate the faults; the measurements are below. Frames: Anti-UAV RGB-T dataset (CC BY-NC 4.0).*
 
-## Result in short
+## 1. Detection: thermal + visible camera
 
 Mean over 12 synthetic sensor faults, on 81 official test sequences (4,227 frames) that were not looked at during development:
 
@@ -26,7 +36,7 @@ Mean over 12 synthetic sensor faults, on 81 official test sequences (4,227 frame
   Four of the five were met. The one that failed is reported too, see [Limitations](#limitations).
 - The complete system runs at about 70 ms per frame on a 4-core CPU, without a GPU.
 
-## What is in this project
+### How it works
 
 1. **Label-free camera alignment.** The two cameras have different lenses and zoom, so their pixels do not match. sensync
    calibrates them from the detections of the drone itself, without labels: the error drops from 45.9 px (plain resizing) to 5.3 px.
@@ -50,7 +60,7 @@ flowchart LR
   S --> O
 ```
 
-## Results per fault
+### Results per fault
 
 Each cell: drone located in at least one camera / wrong box. Same 81 sequences.
 
@@ -83,7 +93,54 @@ Official test, 28,511 frames, AP50, alignment without labels:
 
 Details (in Turkish): [YAPILANLAR.md](experiments/antiuav_fusion/YAPILANLAR.md).
 
+## 2. Classification: drone or bird
+
+115 thermal + visible videos ([AVID](https://huggingface.co/datasets/Dharini24/AVID)). The score counts a video frame only if the target is found **and** named correctly.
+
+**First, the test itself had to be repaired.** Drones and birds were filmed at different places, so on the official split a classifier that sees only a strip of ground,
+without any target, reaches a perfect 1.000. All results here use test places that were never seen in training.
+
+The experiment was trained twice in different ways (A: GPU, whole frames; B: CPU, crops). Each cell: A / B.
+
+| Condition | Visible only | Thermal only | **Plain fusion, trained with faults** | Attention fusion (planned) | Attention fusion + hand-over |
+|---|---|---|---|---|---|
+| Both cameras fine | 0.743 / 0.718 | 0.715 / 0.685 | **0.769** / 0.754 | 0.743 / 0.738 | 0.762 / **0.758** |
+| Visible camera broken (9 faults) | 0.275 / 0.291 | **0.715** / 0.685 | 0.705 / **0.710** | 0.713 / 0.691 | 0.710 / 0.689 |
+| Thermal camera broken (9 faults) | **0.743** / **0.718** | 0.313 / 0.324 | 0.699 / 0.710 | 0.671 / 0.677 | 0.727 / 0.715 |
+| Mean of the 18 faults | 0.509 / 0.505 | 0.514 / 0.504 | 0.702 / **0.710** | 0.692 / 0.684 | **0.719** / 0.702 |
+
+- **Fusion survives whichever camera breaks; a single camera does not** (+0.19 to +0.21 over the 18 faults, every 95% interval above zero, in both runs).
+- **The simple method is enough.** The planned attention model did not beat plain fusion trained on the same faults. Seeing broken sensors in training is what matters here.
+- With both cameras fine, the lead of fusion over the best camera (+0.03 to +0.04) is within the uncertainty.
+- Handing the decision to the healthy camera's own model looked good in run A. Its test on run B, fixed beforehand, was **not passed** (it did not beat plain fusion).
+- The system may answer "not sure". With a promised error of 10%, wrong answers stay at or below 11.3% in all 19 conditions with hand-over (plain fusion: 13.5%). A frozen
+  visible camera on its own gives up to 40%.
+
+Method, all tables and limits: [`experiments/avid_fusion/`](experiments/avid_fusion).
+
+## 3. Localisation in 3D: two LiDARs, radar and camera
+
+The same question in 3D, on real recordings with surveyed ground truth ([MMAUD](https://huggingface.co/datasets/Yuan-Shenghai/MMAUD), five flights). One tracker
+works with any subset of the sensors; everything it learns comes from the other four flights.
+
+![When each sensor had the drone within 1 m](docs/four_sensors.png)
+
+*One of the flights. White: no ground truth in that interval.*
+
+| Mean over five flights | Best single sensor | Four sensors, plain Kalman filter | Four sensors, learned reliability |
+|---|---|---|---|
+| Time located within 1 m ↑ | 0.508 | 0.959 | **0.992** |
+| Time tracked but more than 1 m off ↓ | | 0.039 | **0.003** |
+
+- When one sensor breaks during the flight (24 cases), a self check that compares sensors in pairs cuts wrong positions from 10.4% to 2.8% and repairs
+  moved sensors in flight. The gain in time located (+0.03) stayed below the +0.05 that had been expected.
+- A 90% error radius learned on small drones held on four flights and **failed on the largest drone (41%)**. Such guarantees do not transfer to a new target size by themselves.
+
+Method, all tables and limits: [`experiments/multi_sensor/`](experiments/multi_sensor).
+
 ## Limitations
+
+Part 1 (the limits of parts 2 and 3 are listed in their folders):
 
 - **The new network modules did not improve localisation in the thermal image.** The same network trained on the same faults without them reaches 0.797
   against 0.799 (criterion H4, not met). That gain comes from training on faults. The modules do reduce wrong boxes (0.093 to 0.048).
@@ -91,9 +148,9 @@ Details (in Turkish): [YAPILANLAR.md](experiments/antiuav_fusion/YAPILANLAR.md).
   model alone is slightly behind the rule (−0.012), and on the four unseen faults as well (−0.013). The gain in the thermal image remains in both cases.
 - When the visible camera freezes, the learned model alone still gives 28.8% wrong boxes; the health check brings this down to 5.7%.
 - The combination with the health check was tried after the test results had been seen, so it needs confirmation on new data.
-- The faults are synthetic. There is one dataset, 10 test recordings, no real night scenes, and training was short (about 1.5 to 2 epochs).
+- The faults are synthetic in all three parts. Part 1 has 10 test recordings, no real night scenes, and short training (about 1.5 to 2 epochs).
 
-Next steps: a second dataset, really degraded recordings, and a comparison with a published fusion method.
+Next steps: really degraded recordings, a comparison with a published fusion method, and one recording campaign with all sensors, drones and birds.
 
 ## Running
 
@@ -119,6 +176,8 @@ The trained fusion weights and the image data are not in the repository because 
 | [`experiments/robust_fusion/`](experiments/robust_fusion) | Fault benchmark, health check, learned fusion (`learned/`), live demo |
 | [`experiments/antiuav_fusion/`](experiments/antiuav_fusion) | Thermal + visible fusion: alignment, training, comparison of fusion types |
 | [`sensync/`](sensync) | The alignment, tracking and labelling package, with tests; measurements in [FINDINGS.md](sensync/FINDINGS.md) |
+| [`experiments/avid_fusion/`](experiments/avid_fusion) | Drone or bird: place-disjoint test, fusion under faults, hand-over, "not sure" |
+| [`experiments/multi_sensor/`](experiments/multi_sensor) | Two LiDARs + radar + camera: 3D tracking, self check, error radius |
 | [`experiments/mmaud_v1/`](experiments/mmaud_v1), [`mmaud_v2/`](experiments/mmaud_v2) | Camera + radar detection, tracking and 1 s ahead forecasting on MMAUD |
 | [`experiments/radar_learn/`](experiments/radar_learn) | Learning from radar features |
 | [`model/`](model) | Small drone detector (65,554 parameters) with weights and a run script |
@@ -184,6 +243,7 @@ author's working environment, so adjust them to your own setup.
 ## Data and licence
 
 - **Anti-UAV RGB-T** (Jiang et al., [arXiv:2101.08466](https://arxiv.org/abs/2101.08466)), CC BY-NC 4.0. Only the demo frames above are included.
+- **AVID** ([arXiv:2610.40949](https://arxiv.org/abs/2610.40949)) is not in this repository; `experiments/avid_fusion/fetch.py` downloads it.
 - **MMAUD** is licensed for academic research only and is **not** in this repository; obtain it from its authors. The results and demo
   visuals derived from it are shared within the same academic research scope.
 - No licence has been chosen yet for the code.
